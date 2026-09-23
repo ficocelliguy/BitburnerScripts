@@ -2,13 +2,8 @@
   "compilerOptions": {
     "module": "esnext",
     "target": "esnext",
-    "lib": [
-      "esnext",
-      "dom"
-    ],
-    "types": [
-      "vite/client"
-    ],
+    "lib": ["esnext", "dom"],
+    "types": ["vite/client"],
     "strict": true,
     "allowJs": true,
     "noEmit": true,
@@ -20,27 +15,20 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "/src/*": [
-        "./src/*"
-      ],
-      "@ns": [
-        "./NetscriptDefinitions.d.ts"
-      ]
+      "@/*": ["./src/*"],
+      "/src/*": ["./src/*"],
+      "@ns": ["./NetscriptDefinitions.d.ts"]
     },
     "jsx": "react"
   },
   "include": [
     "src/**/*.ts",
     "src/**/*.js",
+    "src/**/*.tsx",
+    "src/**/*.jsx",
     "NetscriptDefinitions.d.ts",
     "vite.config.ts",
     "vite.config.js"
   ],
-  "files": [
-    "NetscriptDefinitions.d.ts",
-    "NetscriptGlobals.d.ts"
-  ]
+  "files": ["NetscriptDefinitions.d.ts", "NetscriptGlobals.d.ts"]
 }

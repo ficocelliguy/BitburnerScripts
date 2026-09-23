@@ -1,12 +1,10 @@
 import { NS } from '@ns';
-import { getServers } from '@/exec';
+import { getServers } from './exec';
 
 const WEAKEN_SCRIPT = 'weaken.js';
 const GROW_SCRIPT = 'grow.js';
 const HACK_SCRIPT = 'crack.js';
 const MAX_TARGETS = 50;
-const SYNCHRONIZE_OFFSET = 40;
-const TARGET_RUNTIME = 6 * 60 * 1000;
 const MAX_RESOURCES_HACKED = 0.6;
 const LOOP_COUNT_BEFORE_REST = 50;
 const CYAN = '\u001b[36m';
@@ -61,50 +59,49 @@ export async function main(ns: NS) {
     const maxMoney = ns.getServerMaxMoney(target);
     const moneyPercent = currentMoney / maxMoney;
 
-    if (!targetObj.waitingForGrow && moneyPercent < 0.9) {
-      serversAffected++;
-      weakenTargetToMin(ns, target);
-
-      const threadsRemaining = targetObj.waitingForGrow
-        ? 0
-        : growTargetToMax(ns, target, targetObj.threadsRemaining || 0);
-
-      if (threadsRemaining) {
-        targetObj.threadsRemaining = threadsRemaining;
-        await waitForResources(ns, dynamicWaitTime);
-        index = 0;
-        serversAffected = 0;
-        continue;
-      } else {
-        targetObj.waitingForGrow = true;
-        targetObj.threadsRemaining = 0;
-        targetObj.expectedCompletion =
-          now + SYNCHRONIZE_OFFSET * 2 + ns.formulas.hacking.weakenTime(ns.getServer(target), ns.getPlayer());
-      }
-    } else if (targetObj.waitingForGrow && targetObj.expectedCompletion < now) {
-      targetObj.waitingForGrow = false;
-      targetObj.threadsRemaining = 0;
-      targetObj.expectedCompletion = 0;
-    }
+    // if (!targetObj.waitingForGrow && moneyPercent < 0.9) {
+    //   serversAffected++;
+    //   weakenTargetToMin(ns, target);
+    //
+    //   const threadsRemaining = targetObj.waitingForGrow
+    //     ? 0
+    //     : growTargetToMax(ns, target, targetObj.threadsRemaining || 0);
+    //
+    //   if (threadsRemaining) {
+    //     targetObj.threadsRemaining = threadsRemaining;
+    //     await waitForResources(ns, dynamicWaitTime);
+    //     index = 0;
+    //     serversAffected = 0;
+    //     continue;
+    //   } else {
+    //     targetObj.waitingForGrow = true;
+    //     targetObj.threadsRemaining = 0;
+    //     targetObj.expectedCompletion = now + +ns.formulas.hacking.weakenTime(ns.getServer(target), ns.getPlayer());
+    //   }
+    // } else if (targetObj.waitingForGrow && targetObj.expectedCompletion < now) {
+    //   targetObj.waitingForGrow = false;
+    //   targetObj.threadsRemaining = 0;
+    //   targetObj.expectedCompletion = 0;
+    // }
     // else if (targetObj.waitingForGrow) {
     //   ns.print(`      ( Waiting for grow )`);
     // }
 
-    if (moneyPercent >= 0.9) {
-      targetObj.waitingForGrow = false;
-      targetObj.threadsRemaining = 0;
-      targetObj.expectedCompletion = 0;
-      serversAffected++;
+    // if (moneyPercent >= 0.9) {
+    targetObj.waitingForGrow = false;
+    targetObj.threadsRemaining = 0;
+    targetObj.expectedCompletion = 0;
+    serversAffected++;
 
-      const hackLaunched = await launchAttack(ns, target);
+    const hackLaunched = await launchAttack(ns, target);
 
-      if (!hackLaunched) {
-        await waitForResources(ns, dynamicWaitTime);
-        index = 0;
-        serversAffected = 0;
-        continue;
-      }
+    if (!hackLaunched) {
+      await waitForResources(ns, dynamicWaitTime);
+      index = 0;
+      serversAffected = 0;
+      //continue;
     }
+    // }
 
     index++;
 
@@ -114,7 +111,7 @@ export async function main(ns: NS) {
         if (currentMaxTargets >= potentialTargets.length) {
           await waitForResources(ns, dynamicWaitTime, `All viable servers processing (${potentialTargets.length})`);
         }
-        await ns.sleep(SYNCHRONIZE_OFFSET);
+        await ns.sleep(40);
       }
 
       index = 0;
@@ -124,7 +121,7 @@ export async function main(ns: NS) {
     // Very occasionally sleep to prevent the script from appearing to hang
     // when launched with a lot of free RAM
     if (loopCount > LOOP_COUNT_BEFORE_REST) {
-      await ns.sleep(SYNCHRONIZE_OFFSET);
+      await ns.sleep(40);
       loopCount = 0;
     }
   }
@@ -169,17 +166,20 @@ const launchAttack = async (ns: NS, target: string) => {
   const moneyPercent = currentMoney / maxMoney;
 
   const ram = getAvailableRam(ns);
-  const hTime = f.hackTime(ns.getServer(target), ns.getPlayer());
+  const preppedServer = ns.getServer(target);
+  preppedServer.moneyAvailable = preppedServer.moneyMax;
+  preppedServer.hackDifficulty = preppedServer.minDifficulty;
+  const hTime = f.hackTime(ns.getServer(), ns.getPlayer());
   const wTime = hTime * 4;
   const gTime = hTime * 3.2;
-  const hPercent = f.hackPercent(ns.getServer(target), ns.getPlayer());
+  const hPercent = f.hackPercent(preppedServer, ns.getPlayer());
 
   const hSize = ns.getScriptRam(HACK_SCRIPT);
   const wSize = ns.getScriptRam(WEAKEN_SCRIPT);
   const gSize = ns.getScriptRam(GROW_SCRIPT);
 
   const hThreadsPerUnit = 20;
-  const gThreadsPerUnit = ns.growthAnalyze(target, 1 + hPercent * hThreadsPerUnit);
+  const gThreadsPerUnit = Math.ceil(ns.growthAnalyze(target, 1 + hPercent * hThreadsPerUnit));
 
   // Weaken decreases security by 0.05 per thread, grow raises by 0.004, and hack raises by 0.002.
   const weakenAfterHackThreadsPerUnit = Math.ceil(hThreadsPerUnit * (0.002 / 0.05));
@@ -213,26 +213,16 @@ const launchAttack = async (ns: NS, target: string) => {
   );
 
   // We have to send out the attacks in "batches" otherwise the servers get completely drained
-  // FUTURE: does this work as-is or do we need to offset the batches more?
   for (let i = 0; i < attackCount; i++) {
-    // hack should complete & apply just BEFORE first weaken
-    const hackOffset = wTime - hTime - SYNCHRONIZE_OFFSET;
-    // grow should complete & apply just AFTER first weaken
-    const growOffset = wTime - gTime + SYNCHRONIZE_OFFSET;
+    const hackOffset = wTime - hTime;
+    const growOffset = wTime - gTime;
 
-    const repeatCount = Math.ceil(Math.max(TARGET_RUNTIME / wTime, 1));
-
-    deployDistributedThreads(ns, HACK_SCRIPT, target, hThreadsPerUnit * unitCount, hackOffset, repeatCount);
-    deployDistributedThreads(ns, WEAKEN_SCRIPT, target, weakenAfterHackThreadsPerUnit * unitCount, 0, repeatCount);
-    deployDistributedThreads(ns, GROW_SCRIPT, target, gThreadsPerUnit * unitCount, growOffset, repeatCount);
-    deployDistributedThreads(
-      ns,
-      WEAKEN_SCRIPT,
-      target,
-      weakenAfterGrowThreadsPerUnit * unitCount,
-      2 * SYNCHRONIZE_OFFSET,
-      repeatCount,
-    );
+    if (moneyPercent > 0.9) {
+      deployDistributedThreads(ns, HACK_SCRIPT, target, hThreadsPerUnit * unitCount, hackOffset);
+    }
+    deployDistributedThreads(ns, WEAKEN_SCRIPT, target, weakenAfterHackThreadsPerUnit * unitCount, 0);
+    deployDistributedThreads(ns, GROW_SCRIPT, target, gThreadsPerUnit * unitCount, growOffset);
+    deployDistributedThreads(ns, WEAKEN_SCRIPT, target, weakenAfterGrowThreadsPerUnit * unitCount, 0);
   }
 
   return true;
@@ -312,14 +302,7 @@ const getMaxRam = (ns: NS, addBuffer = true) => {
   );
 };
 
-const deployDistributedThreads = (
-  ns: NS,
-  scriptName: string,
-  target: string,
-  threads: number,
-  offset = 0,
-  repeat = 1,
-) => {
+const deployDistributedThreads = (ns: NS, scriptName: string, target: string, threads: number, offset = 0) => {
   if (!threads) {
     return 0;
   }
@@ -335,15 +318,7 @@ const deployDistributedThreads = (
     }
 
     ns.scp(scriptName, node.id);
-    ns.exec(
-      scriptName,
-      node.id,
-      { threads: maxThreads, temporary: true },
-      target,
-      offset,
-      repeat,
-      `Threads: ${maxThreads}`,
-    );
+    ns.exec(scriptName, node.id, { threads: maxThreads, temporary: true }, target, offset, `Threads: ${maxThreads}`);
     threadsRemaining -= maxThreads;
   });
 
@@ -366,7 +341,7 @@ const deployDistributedThreads = (
 };
 
 const getTargetlist = (ns: NS): ServerInfo[] => {
-  const servers = getServers(ns);
+  const servers = ['n00dles']; // getServers(ns); // TODO
   const results = servers
     .filter((nodeName) => {
       const server = ns.getServer(nodeName);
@@ -393,7 +368,7 @@ const getTargetlist = (ns: NS): ServerInfo[] => {
 
       const updatedServer = ns.getServer(nodeName);
 
-      return (
+      return ( 
         updatedServer.hasAdminRights &&
         updatedServer.moneyMax &&
         (updatedServer.requiredHackingSkill ?? 0) <= ns.getPlayer().skills.hacking &&
