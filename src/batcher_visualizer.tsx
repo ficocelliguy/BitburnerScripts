@@ -5,10 +5,13 @@ TODO:
 
  - track server stats over time
  - make graphs
+ - record diff in server security and money due to each hack, grow, weaken, etc
+ - record new stats after each hack, grow, weaken
 
  */
 
 export async function main(ns: NS) {
+
   ns.disableLog('getServerMoneyAvailable');
   ns.disableLog('getServerMaxMoney');
   ns.disableLog('getServerSecurityLevel');
