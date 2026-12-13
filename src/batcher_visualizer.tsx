@@ -37,17 +37,75 @@ export async function main(ns: NS) {
 
   function updateHostStats() {
     for (const host of Object.keys(batchTracking)) {
-      batchTracking[host].moneyFraction = ns.getServerMoneyAvailable(host) / ns.getServerMaxMoney(host);
-      batchTracking[host].security = `${ns.getServerSecurityLevel(host).toPrecision(3)}/${ns.getServerMinSecurityLevel(
-        host,
-      )}`;
+      batchTracking[host].status.push({
+        moneyPercent: ns.getServerMoneyAvailable(host) / ns.getServerMaxMoney(host),
+        security:ns.getServerSecurityLevel(host)
+      })
+      batchTracking[host].status = batchTracking[host].status.slice(-100);
     }
   }
 
+  function getFormattedBatchStats(stats: HostStats) {
+    const batches = Object.entries(stats.batchCounts).sort(([_, count1],[__, count2]) => count2 - count1);
+    const mainItems = batches.slice(0,4);
+    const otherCount = batches.slice(5).reduce((acc, [_, count]) => acc + count, 0);
+    return <div>
+      {mainItems.map(([batchType, count]) => <div>{batchType}: {count}</div>)}
+      {otherCount ? <div>Other: {otherCount}</div> : ""}
+    </div>
+  }
+
+  function StatusGraph({stats}: {stats: HostStats}) : React.ReactElement {
+    const slice = stats.status.slice(-100);
+    const data = [...Array(100-slice.length).fill({}), ...slice];  
+    return <div style={{width: "200px", height: "100px", position: "relative"}}>
+      {data.map(({moneyPercent, security}, index) => {
+        if (!security) return "";
+        const priorMoneyDiff = (data[index - 1]?.moneyPercent ?? moneyPercent) - moneyPercent;
+        const priorSecurityDiff = (data[index - 1]?.security ?? security) - security;
+        const moneyHeight = Math.max(2, Math.abs(priorMoneyDiff) * 100); 
+        const moneyOffset = Math.floor((1-moneyPercent - (priorMoneyDiff > 0 ? priorMoneyDiff : 0)) * 100) + "px";
+        const securityHeight = Math.max(2, Math.abs(priorSecurityDiff));
+        const securityOffset = Math.floor(100-security - (priorSecurityDiff > 0 ? priorSecurityDiff : 0)) + "px";
+
+        return <> 
+        <div style={{width: "2px", height: moneyHeight  + "px", position: "absolute", left: index + "px", top: moneyOffset, backgroundColor: "yellow"}}></div>
+        <div style={{width: "2px", height: securityHeight  + "px", position: "absolute", left: index + "px", top: securityOffset, backgroundColor: "blue"}}></div>
+        </>}
+    )}
+    </div>;
+  }
+
+
+
   function DataDashboard(): React.ReactElement {
+    // TODO: host picker
     useRerender(1000);
     updateHostStats();
-    return <div>{JSON.stringify(batchTracking, null, 2)}</div>;
+    return <div>
+      {Object.entries(batchTracking).map(([hostname, stats]) => 
+        <div>
+          <div>
+            <h2>{hostname} Stats</h2>
+            <div>Money: {((batchTracking[hostname].status[batchTracking[hostname].status.length - 1]?.moneyPercent ?? 0) * 100).toPrecision(3)}%</div>
+            <div>Security: {batchTracking[hostname].status[batchTracking[hostname].status.length - 1].security}/{ns.getServerMinSecurityLevel(hostname)}</div>
+          </div>
+          <div>
+            <StatusGraph stats={stats}/>
+          </div>
+          <div>
+            <h2>Scripts In Flight</h2>
+            <div>Hacks: {stats.hCount}</div>
+            <div>Grows: {stats.gCount}</div>
+            <div>Weakens: {stats.wCount}</div>
+          </div>
+          <div>
+            <h2>Batch Stats</h2>
+            {getFormattedBatchStats(stats)}
+          </div>
+        </div>
+      )}
+    </div>;
   }
 
   async function trackHack(ns1: NS, host: string, opts: BasicHGWOptions | undefined) {
@@ -79,7 +137,7 @@ export async function main(ns: NS) {
     }
     const h = batchTracking[host];
 
-    if (h.currentBatch.length >= 4) {
+    if (h.currentBatch.length >= 6) {
       h.batchCounts[h.currentBatch] ??= 0;
       h.batchCounts[h.currentBatch]++;
       h.currentBatch = '';
@@ -97,8 +155,7 @@ export async function main(ns: NS) {
       currentBatch: '',
       mostRecentHits: '',
       batchCounts: {},
-      moneyFraction: ns.getServerMoneyAvailable(host) / ns.getServerMaxMoney(host),
-      security: `${ns.getServerSecurityLevel(host).toPrecision(3)}/${ns.getServerMinSecurityLevel(host)}`,
+      status: [],
     };
   }
 }
@@ -110,8 +167,7 @@ type HostStats = {
   currentBatch: string;
   mostRecentHits: string;
   batchCounts: Record<string, number>;
-  moneyFraction: number | null;
-  security: string;
+  status: {moneyPercent: number, security: number}[];
 };
 
 export function useRerender(autoRerenderTime?: number) {

@@ -45,3 +45,11 @@ export async function main(ns) {
     }
   }
 }
+
+/**
+ * @param {NS} ns
+ * @param {string} servername
+ */
+const isBackdoorInstalled = (ns, servername) => {
+  return ns.getServer(servername).backdoorInstalled;
+};

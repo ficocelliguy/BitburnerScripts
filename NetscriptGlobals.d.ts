@@ -60,6 +60,8 @@ declare global {
     type BladeburnerCurAction = _NS.BladeburnerCurAction;
     type GangTaskNameEnumType = _NS.GangTaskNameEnumType;
     type GangTaskName = _NS.GangTaskName;
+    type GangMemberUpgradeNameEnumType = _NS.GangMemberUpgradeNameEnumType;
+    type GangMemberUpgradeName = _NS.GangMemberUpgradeName;
     type GangGenInfo = _NS.GangGenInfo;
     type GangOtherInfoObject = _NS.GangOtherInfoObject;
     type GangTaskStats = _NS.GangTaskStats;
@@ -95,6 +97,7 @@ declare global {
     type BitNodeBooleanOptions = _NS.BitNodeBooleanOptions;
     type Singularity = _NS.Singularity;
     type CompanyPositionInfo = _NS.CompanyPositionInfo;
+    type HacknetServerHashUpgradeEnumType = _NS.HacknetServerHashUpgradeEnumType;
     type HacknetServerHashUpgrade = _NS.HacknetServerHashUpgrade;
     type Hacknet = _NS.Hacknet;
     type BladeburnerActionEnumType = _NS.BladeburnerActionEnumType;
@@ -115,6 +118,7 @@ declare global {
     type BladeburnerActionTypeForSleeve = _NS.BladeburnerActionTypeForSleeve;
     type Bladeburner = _NS.Bladeburner;
     type CodingContract = _NS.CodingContract;
+    type Port = _NS.Port;
     type Cloud = _NS.Cloud;
     type ComponentCounts = _NS.ComponentCounts;
     type DeckMod = _NS.DeckMod;
@@ -129,13 +133,16 @@ declare global {
     type MiscMults = _NS.MiscMults;
     type ConsumableStats = _NS.ConsumableStats;
     type EndgameMults = _NS.EndgameMults;
-    type NetrunningRewards = _NS.NetrunningRewards;
+    type NetrunningResult = _NS.NetrunningResult;
     type NetrunEntityVariantEnumType = _NS.NetrunEntityVariantEnumType;
     type NetrunEntityVariant = _NS.NetrunEntityVariant;
     type NetrunDirectionEnumType = _NS.NetrunDirectionEnumType;
     type NetrunDirection = _NS.NetrunDirection;
     type NetrunStatus = _NS.NetrunStatus;
     type EntityInfo = _NS.EntityInfo;
+    type BrandEnumType = _NS.BrandEnumType;
+    type Brand = _NS.Brand;
+    type ChallengeStatus = _NS.ChallengeStatus;
     type Cyberdeck = _NS.Cyberdeck;
     type Format = _NS.Format;
     type DarknetResponseCodeType = _NS.DarknetResponseCodeType;
