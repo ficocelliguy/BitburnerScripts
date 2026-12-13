@@ -10,7 +10,7 @@ export async function main(ns) {
       ns={ns}
       placeholder="Type input here..."
       onChange={(e) => ns.toast(`Input changed: ${e.target.value}`)}
-    />, 
+    />,
   );
 
   await new Promise(() => ({})); // Prevent the script from exiting, so react components can still use ns methods
@@ -45,6 +45,7 @@ export function ThemedButton({ ns, label, onClick }) {
     border: `1px solid ${theme.well}`,
     minWidth: '64px',
     padding: '6px 8px',
+    margin: '8px',
     cursor: 'pointer',
   };
 
