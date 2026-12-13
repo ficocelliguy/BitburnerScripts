@@ -1,9 +1,27 @@
 /** @param {NS} ns */
 export async function main(ns) {
   ns.ui.openTail();
-  ns.printRaw(<PrimaryButton ns={ns} label="Click me!" onClick={() => ns.toast('Button clicked!')} />);
+  ns.clearLog();
+  ns.disableLog('ALL');
+  ns.printRaw(
+    <div style={{ margin: '8px' }}>
+      <ThemedText ns={ns} text="This is a themed text block!" />
+    </div>,
+  );
+  ns.printRaw(<ThemedButton ns={ns} label="Click Me, I'm A Button!" onClick={() => ns.toast('Button clicked!')} />);
 
   await new Promise(() => {}); // Prevent the script from exiting, so react components can still use ns methods
+}
+
+/**
+ * A simple text block component that can be used in the game's UI.
+ * @param {NS} ns - netscript api
+ * @param {string} text - the text to display
+ */
+function ThemedText({ ns, text }) {
+  const theme = ns.ui.getTheme();
+  const fontStyle = ns.ui.getStyles();
+  return <div style={{ ...fontStyle, color: theme.primary }}>{text}</div>;
 }
 
 /**
@@ -12,7 +30,7 @@ export async function main(ns) {
  * @param {string} label - the label for the button
  * @param {function} onClick - the function to call when the button is clicked
  */
-function PrimaryButton({ ns, label, onClick }) {
+function ThemedButton({ ns, label, onClick }) {
   const [isHovered, setIsHovered] = React.useState(false);
   return (
     <button
@@ -23,7 +41,7 @@ function PrimaryButton({ ns, label, onClick }) {
     >
       {label}
     </button>
-  ); 
+  );
 }
 
 /**
@@ -42,6 +60,7 @@ function getButtonStyle(ns, isHovered = false) {
     border: `1px solid ${theme.well}`,
     minWidth: '64px',
     padding: '6px 8px',
+    margin: '8px',
     cursor: 'pointer',
   };
 }
